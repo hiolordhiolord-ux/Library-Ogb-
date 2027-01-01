@@ -1,0 +1,2 @@
+rootProject.name = "Library0GB"
+include ':app'
