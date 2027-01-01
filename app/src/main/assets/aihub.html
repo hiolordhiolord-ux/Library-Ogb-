@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="my" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI Hub - Multi-AI Chat</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      margin: 0;
+      overflow: hidden;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+    .msg-content pre {
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      margin: 0.5rem 0;
+    }
+    .msg-content code {
+      background: #27272a;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.35rem;
+      font-size: 0.85em;
+    }
+    .msg-content pre code {
+      background: transparent;
+      padding: 0;
+    }
+    .msg-content p { margin-bottom: 0.5rem; line-height: 1.65; }
+    .msg-content p:last-child { margin-bottom: 0; }
+    .msg-content ul { list-style: disc; padding-left: 1.25rem; margin: 0.4rem 0; }
+    .msg-content ol { list-style: decimal; padding-left: 1.25rem; margin: 0.4rem 0; }
+  </style>
+</head>
+<body class="h-[100dvh] w-full flex bg-zinc-950 text-zinc-100">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden backdrop-blur-sm"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 bg-zinc-900/95 border-r border-zinc-800 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out">
+    <!-- Brand -->
+    <div class="p-4 border-b border-zinc-800 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-sm tracking-tight text-white">AI Hub</h1>
+          <p class="text-[11px] text-zinc-400">Multi-AI Connector</p>
+        </div>
+      </div>
+      <button id="closeSidebarBtn" class="md:hidden p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white" aria-label="Close sidebar">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- New Chat & Mode -->
+    <div class="p-3 space-y-2 border-b border-zinc-800/80">
+      <button id="newChatBtn" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium flex items-center justify-center gap-2 transition active:scale-[0.98]">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>စကားပြောခန်းအသစ်</span>
+      </button>
+      <div class="grid grid-cols-2 gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+        <button id="modeSingleBtn" class="py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 bg-zinc-800 text-white transition">
+          <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+          <span>တစ်ခုတည်း</span>
+        </button>
+        <button id="modeCompareBtn" class="py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition">
+          <i data-lucide="columns-2" class="w-3.5 h-3.5"></i>
+          <span>နှိုင်းယှဉ်</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-3">
+      <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 px-2 mb-2">မှတ်တမ်းများ</p>
+      <div id="historyList" class="space-y-1"></div>
+    </div>
+
+    <!-- Footer Controls -->
+    <div class="p-3 border-t border-zinc-800 space-y-1.5">
+      <button id="openSettingsBtn" class="w-full py-2 px-3 rounded-xl bg-zinc-800/70 hover:bg-zinc-800 text-zinc-200 text-xs font-medium flex items-center justify-between transition">
+        <span class="flex items-center gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 text-amber-400"></i>
+          <span>API Keys &amp; AI အသစ်ထည့်ရန်</span>
+        </span>
+        <span id="connectedCountBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-zinc-700 text-zinc-300">0</span>
+      </button>
+      <button id="openApkGuideBtn" class="w-full py-2 px-3 rounded-xl hover:bg-zinc-800/60 text-zinc-400 hover:text-zinc-200 text-xs font-medium flex items-center gap-2 transition">
+        <i data-lucide="smartphone" class="w-4 h-4 text-emerald-400"></i>
+        <span>APK အဖြစ် ပြောင်းနည်းလမ်းညွှန်</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col min-w-0 h-full bg-zinc-950">
+    <!-- Top Header -->
+    <header class="h-14 border-b border-zinc-800/90 bg-zinc-950/90 backdrop-blur px-3 md:px-4 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <button id="openSidebarBtn" class="md:hidden p-2 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white shrink-0" aria-label="Open menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+
+        <!-- Primary Model Selector -->
+        <div class="flex items-center gap-2 min-w-0 flex-1 max-w-full">
+          <select id="primaryModelSelect" class="bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs md:text-sm rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500 max-w-[200px] sm:max-w-[260px] truncate"></select>
+
+          <span id="vsLabel" class="hidden text-xs font-bold text-zinc-500 shrink-0">VS</span>
+
+          <select id="secondaryModelSelect" class="hidden bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs md:text-sm rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500 max-w-[180px] sm:max-w-[240px] truncate"></select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="statusPill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          <span>Demo Mode</span>
+        </span>
+        <button id="headerSettingsBtn" class="p-2 rounded-xl text-zinc-400 hover:bg-zinc-800 hover:text-white transition" title="Settings & API Keys">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Chat Feed -->
+    <section id="chatContainer" class="flex-1 overflow-y-auto custom-scroll px-3 md:px-6 py-4 space-y-4">
+      <!-- Welcome View injected via JS -->
+    </section>
+
+    <!-- Composer -->
+    <footer class="border-t border-zinc-800/80 bg-zinc-950/95 p-3 md:px-6 shrink-0">
+      <div class="max-w-4xl mx-auto space-y-2">
+        <!-- Optional System Prompt -->
+        <div id="systemPromptBar" class="hidden">
+          <input id="systemPromptInput" type="text" placeholder="System Prompt (ဥပမာ - မြန်မာလိုပဲ ရှင်းရှင်းလင်းလင်း ဖြေပေးပါ)" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="flex items-end gap-2 bg-zinc-900 border border-zinc-700/80 rounded-2xl p-2 focus-within:border-indigo-500 transition">
+          <button id="toggleSystemPromptBtn" class="p-2 rounded-xl text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition shrink-0" title="System Prompt ထည့်ရန်">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+          <textarea id="promptInput" rows="1" placeholder="AI ဆီ မေးခွန်းမေးပါ..." class="flex-1 bg-transparent text-sm text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none max-h-36 py-1.5 custom-scroll"></textarea>
+          <button id="sendBtn" class="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition active:scale-95 shrink-0" aria-label="Send">
+            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-zinc-500 px-1">
+          <span id="composerHint">API Key မထည့်ရသေးပါက Demo Mode ဖြင့် စမ်းသုံးနိုင်ပါသည်။</span>
+          <button id="clearChatBtn" class="hover:text-rose-400 transition">ရှင်းလင်းမည်</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h2 class="font-bold text-base text-white flex items-center gap-2">
+          <i data-lucide="cpu" class="w-5 h-5 text-indigo-400"></i>
+          <span>AI Providers &amp; Settings</span>
+        </h2>
+        <button id="closeSettingsBtn" class="p-1.5 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex border-b border-zinc-800 px-5 gap-4 text-xs font-medium bg-zinc-950/40 overflow-x-auto">
+        <button data-tab="keys" class="settings-tab py-3 border-b-2 border-indigo-500 text-indigo-400 whitespace-nowrap">API Keys ချိတ်ဆက်ရန်</button>
+        <button data-tab="custom" class="settings-tab py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 whitespace-nowrap">Custom AI အသစ်ထည့်ရန်</button>
+        <button data-tab="apk" class="settings-tab py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 whitespace-nowrap">APK ပြောင်းနည်း</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto custom-scroll flex-1 space-y-4">
+        <!-- Tab: API Keys -->
+        <div id="tab-keys" class="space-y-4">
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            သင့် API Key များကို သင့်စက်၏ Browser ထဲတွင်သာ သိမ်းဆည်းပါသည်။ AI အများကြီးကို Key တစ်ခုတည်းဖြင့် ချိတ်ချင်ပါက <strong class="text-indigo-300">OpenRouter</strong> ကို အသုံးပြုနိုင်ပါသည်။
+          </p>
+          <div id="apiKeysForm" class="space-y-3"></div>
+        </div>
+
+        <!-- Tab: Custom Provider -->
+        <div id="tab-custom" class="hidden space-y-4">
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            OpenAI-compatible API endpoint ရှိသော မည်သည့် AI (xAI Grok, Together, Fireworks, Perplexity, Mistral စသည်) ကိုမဆို ဤနေရာမှ ထပ်ထည့်နိုင်ပါသည်။
+          </p>
+          <form id="customProviderForm" class="space-y-3 bg-zinc-950/60 border border-zinc-800 rounded-xl p-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">အမည် (Display Name)</label>
+                <input id="customName" type="text" required placeholder="ဥပမာ - Grok 2" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Model ID</label>
+                <input id="customModelId" type="text" required placeholder="ဥပမာ - grok-2-latest" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">API Endpoint URL (HTTPS)</label>
+              <input id="customBaseUrl" type="url" required placeholder="https://api.x.ai/v1/chat/completions" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">API Key</label>
+              <input id="customApiKey" type="password" placeholder="sk-..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium transition">Custom AI ထပ်ထည့်မည်</button>
+          </form>
+
+          <div>
+            <p class="text-xs font-medium text-zinc-300 mb-2">ထည့်ထားသော Custom AI များ</p>
+            <div id="customProvidersList" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Tab: APK Guide -->
+        <div id="tab-apk" class="hidden space-y-4 text-xs text-zinc-300 leading-relaxed">
+          <div class="bg-emerald-500/10 border border-emerald-500/25 rounded-xl p-4">
+            <h3 class="font-semibold text-emerald-300 mb-1 text-sm">ဤ Web App ကို Android APK အဖြစ် ပြောင်းနည်း (၃ နည်း)</h3>
+            <p class="text-zinc-300">ဤဖိုင်သည် Mobile screen နှင့် အံဝင်ခွင်ကျ ဖြစ်အောင် ရေးထားပြီးသားဖြစ်၍ APK အဖြစ် လွယ်လွယ်ကူကူ ထုပ်ပိုးနိုင်ပါသည်။</p>
+          </div>
+          <ol class="list-decimal pl-5 space-y-2.5">
+            <li><strong class="text-white">PWABuilder (အလွယ်ဆုံး):</strong> ဤ <code class="bg-zinc-800 px-1 rounded">multi_ai_hub.html</code> ဖိုင်ကို GitHub Pages သို့မဟုတ် Netlify ပေါ်တင်ပြီး URL ရလာပါက PWABuilder ဝဘ်ဆိုဒ်တွင် URL ထည့်၍ Android APK တိုက်ရိုက် ထုတ်နိုင်ပါသည်။</li>
+            <li><strong class="text-white">Capacitor (Developer နည်း):</strong> Capacitor ဖြင့် project ဆောက်ပြီး ဤ HTML ဖိုင်ကို <code class="bg-zinc-800 px-1 rounded">www/index.html</code> အဖြစ်ထည့်ကာ <code class="bg-zinc-800 px-1 rounded">npx cap add android</code> ဖြင့် Android Studio project အဖြစ် ပြောင်းပြီး Signed APK ထုတ်နိုင်ပါသည်။</li>
+            <li><strong class="text-white">Android Studio WebView:</strong> Android project အသစ်တစ်ခုဆောက်၍ <code class="bg-zinc-800 px-1 rounded">app/src/main/assets/</code> ထဲ ဤဖိုင်ကို ထည့်ပြီး WebView ဖြင့် ဖွင့်ပြခြင်း (JavaScript &amp; DOM Storage ဖွင့်ပေးရပါမည်)။</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/50 flex justify-end gap-2">
+        <button id="saveSettingsBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">သိမ်းဆည်းမည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-xs text-white shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    // ---------- Data & Defaults ----------
+    const STORAGE_KEY_STATE = 'ai_hub_state_v1';
+
+    const BUILTIN_PROVIDERS = [
+      { id: 'openrouter', name: 'OpenRouter (100+ Models)', placeholder: 'sk-or-v1-...', hint: 'Claude, GPT, Gemini, DeepSeek, Llama, Qwen အားလုံးကို Key တစ်ခုတည်းဖြင့် ချိတ်နိုင်ပါသည်။' },
+      { id: 'gemini', name: 'Google Gemini', placeholder: 'AIzaSy...', hint: 'Google AI Studio မှ API Key ထည့်ပါ။' },
+      { id: 'openai', name: 'OpenAI (ChatGPT)', placeholder: 'sk-proj-...', hint: 'OpenAI Platform မှ API Key ထည့်ပါ။' },
+      { id: 'anthropic', name: 'Anthropic (Claude)', placeholder: 'sk-ant-...', hint: 'Browser မှ တိုက်ရိုက်ချိတ်ရန် Anthropic Key ထည့်ပါ။' },
+      { id: 'groq', name: 'Groq (အမြန်ဆုံး)', placeholder: 'gsk_...', hint: 'Llama 3.3, Mixtral, Qwen တို့ကို အမြန်ဆုံးသုံးနိုင်သည်။' },
+      { id: 'deepseek', name: 'DeepSeek', placeholder: 'sk-...', hint: 'DeepSeek V3 / R1 အတွက် Key ထည့်ပါ။' }
+    ];
+
+    const BUILTIN_MODELS = [
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', provider: 'gemini', badge: 'Gemini', color: 'text-sky-400 bg-sky-500/10 border-sky-500/30' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', provider: 'gemini', badge: 'Gemini', color: 'text-sky-400 bg-sky-500/10 border-sky-500/30' },
+      { id: 'claude-3-5-sonnet-latest', label: 'Claude 3.5 Sonnet', provider: 'anthropic', badge: 'Claude', color: 'text-orange-400 bg-orange-500/10 border-orange-500/30' },
+      { id: 'gpt-4o', label: 'GPT-4o (ChatGPT)', provider: 'openai', badge: 'ChatGPT', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' },
+      { id: 'gpt-4o-mini', label: 'GPT-4o mini', provider: 'openai', badge: 'ChatGPT', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' },
+      { id: 'deepseek-chat', label: 'DeepSeek V3', provider: 'deepseek', badge: 'DeepSeek', color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30' },
+      { id: 'deepseek-reasoner', label: 'DeepSeek R1', provider: 'deepseek', badge: 'DeepSeek', color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/30' },
+      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B (Groq)', provider: 'groq', badge: 'Groq', color: 'text-pink-400 bg-pink-500/10 border-pink-500/30' },
+      { id: 'anthropic/claude-3.5-sonnet', label: 'OR: Claude 3.5 Sonnet', provider: 'openrouter', badge: 'OpenRouter', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' },
+      { id: 'openai/gpt-4o', label: 'OR: GPT-4o', provider: 'openrouter', badge: 'OpenRouter', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' },
+      { id: 'google/gemini-2.5-flash-preview', label: 'OR: Gemini 2.5 Flash', provider: 'openrouter', badge: 'OpenRouter', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' },
+      { id: 'meta-llama/llama-3.3-70b-instruct', label: 'OR: Llama 3.3 70B', provider: 'openrouter', badge: 'OpenRouter', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' },
+      { id: 'qwen/qwen-2.5-72b-instruct', label: 'OR: Qwen 2.5 72B', provider: 'openrouter', badge: 'OpenRouter', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' },
+      { id: 'x-ai/grok-2-1212', label: 'OR: Grok 2', provider: 'openrouter', badge: 'OpenRouter', color: 'text-purple-400 bg-purple-500/10 border-purple-500/30' }
+    ];
+
+    const QUICK_PROMPTS = [
+      { icon: 'languages', text: 'အင်္ဂလိပ်စာကြောင်းကို သဘာဝကျတဲ့ မြန်မာလို ဘာသာပြန်ပေးပါ' },
+      { icon: 'code-2', text: 'Python ဖြင့် ရိုးရှင်းတဲ့ To-Do List script ရေးပေးပါ' },
+      { icon: 'lightbulb', text: 'အွန်လိုင်းကနေ စီးပွားရေးစဖို့ အိုင်ဒီယာ ၃ ခု ပေးပါ' },
+      { icon: 'file-text', text: 'အီးမေးလ်တိုတစ်စောင် ယဉ်ကျေးစွာ ရေးပေးပါ' }
+    ];
+
+    // ---------- App State ----------
+    let state = {
+      apiKeys: {},
+      customProviders: [],
+      chats: [],
+      activeChatId: null,
+      mode: 'single', // 'single' | 'compare'
+      primaryModel: 'gemini-2.5-flash',
+      secondaryModel: 'claude-3-5-sonnet-latest',
+      systemPrompt: ''
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_STATE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+      if (!state.chats.length) {
+        createNewChat(false);
+      } else if (!state.activeChatId || !state.chats.find(c => c.id === state.activeChatId)) {
+        state.activeChatId = state.chats[0].id;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage restrictions
+      }
+    }
+
+    function getAllModels() {
+      const customModels = state.customProviders.map(cp => ({
+        id: 'custom:' + cp.id,
+        label: cp.name,
+        provider: 'custom',
+        badge: 'Custom',
+        color: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+        meta: cp
+      }));
+      return [...BUILTIN_MODELS, ...customModels];
+    }
+
+    function getModelById(id) {
+      return getAllModels().find(m => m.id === id) || BUILTIN_MODELS[0];
+    }
+
+    function hasKeyForModel(model) {
+      if (!model) return false;
+      if (model.provider === 'custom') return Boolean(model.meta && model.meta.apiKey && model.meta.baseUrl);
+      return Boolean(state.apiKeys[model.provider] && state.apiKeys[model.provider].trim());
+    }
+
+    // ---------- DOM Refs ----------
+    const sidebar = document.getElementById('sidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const primaryModelSelect = document.getElementById('primaryModelSelect');
+    const secondaryModelSelect = document.getElementById('secondaryModelSelect');
+    const vsLabel = document.getElementById('vsLabel');
+    const chatContainer = document.getElementById('chatContainer');
+    const historyList = document.getElementById('historyList');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const statusPill = document.getElementById('statusPill');
+    const composerHint = document.getElementById('composerHint');
+    const connectedCountBadge = document.getElementById('connectedCountBadge');
+    const settingsModal = document.getElementById('settingsModal');
+    const apiKeysForm = document.getElementById('apiKeysForm');
+    const customProvidersList = document.getElementById('customProvidersList');
+    const toastEl = document.getElementById('toast');
+    const systemPromptBar = document.getElementById('systemPromptBar');
+    const systemPromptInput = document.getElementById('systemPromptInput');
+
+    let isSending = false;
+
+    // ---------- Helpers ----------
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('opacity-0');
+      toastEl.classList.add('opacity-100');
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100');
+        toastEl.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMarkdown(text) {
+      let safe = escapeHtml(text || '');
+      // Code blocks
+      safe = safe.replace(/```([\s\S]*?)```/g, (_, code) => {
+        const cleaned = code.replace(/^[a-zA-Z0-9_-]+\n/, '');
+        return `<pre><code>${cleaned}</code></pre>`;
+      });
+      // Inline code
+      safe = safe.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      // Bold
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      // Line breaks / paragraphs
+      const parts = safe.split(/(<pre><code>[\s\S]*?<\/code><\/pre>)/g);
+      return parts.map(p => {
+        if (p.startsWith('<pre>')) return p;
+        return p.split(/\n{2,}/).map(block => {
+          const trimmed = block.trim();
+          if (!trimmed) return '';
+          return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
+        }).join('');
+      }).join('');
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('ကူးယူပြီးပါပြီ')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('ကူးယူပြီးပါပြီ');
+      } catch (e) {
+        showToast('ကူးယူ၍ မရပါ');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getActiveChat() {
+      return state.chats.find(c => c.id === state.activeChatId);
+    }
+
+    function createNewChat(shouldRender = true) {
+      const id = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      state.chats.unshift({
+        id,
+        title: 'စကားပြောခန်းအသစ်',
+        messages: [],
+        createdAt: Date.now()
+      });
+      state.activeChatId = id;
+      saveState();
+      if (shouldRender) {
+        renderAll();
+        closeSidebar();
+      }
+    }
+
+    // ---------- Rendering ----------
+    function renderModelSelects() {
+      const models = getAllModels();
+      const buildOptions = (selectedId) => models.map(m => {
+        const live = hasKeyForModel(m) ? '● ' : '○ ';
+        return `<option value="${escapeHtml(m.id)}" ${m.id === selectedId ? 'selected' : ''}>${live}${escapeHtml(m.label)}</option>`;
+      }).join('');
+
+      primaryModelSelect.innerHTML = buildOptions(state.primaryModel);
+      secondaryModelSelect.innerHTML = buildOptions(state.secondaryModel);
+
+      if (!models.some(m => m.id === state.primaryModel)) state.primaryModel = models[0].id;
+      if (!models.some(m => m.id === state.secondaryModel)) state.secondaryModel = models[1]?.id || models[0].id;
+
+      const isCompare = state.mode === 'compare';
+      vsLabel.classList.toggle('hidden', !isCompare);
+      secondaryModelSelect.classList.toggle('hidden', !isCompare);
+
+      document.getElementById('modeSingleBtn').className = isCompare
+        ? 'py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition'
+        : 'py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 bg-zinc-800 text-white transition';
+      document.getElementById('modeCompareBtn').className = isCompare
+        ? 'py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 bg-zinc-800 text-white transition'
+        : 'py-1.5 px-2 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white transition';
+
+      updateStatusIndicators();
+    }
+
+    function updateStatusIndicators() {
+      const m1 = getModelById(state.primaryModel);
+      const m2 = state.mode === 'compare' ? getModelById(state.secondaryModel) : null;
+      const live1 = hasKeyForModel(m1);
+      const live2 = m2 ? hasKeyForModel(m2) : true;
+      const allLive = live1 && live2;
+
+      if (allLive) {
+        statusPill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        statusPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Live API</span>`;
+        composerHint.textContent = 'Live API ချိတ်ဆက်ထားပါသည်။';
+      } else {
+        statusPill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        statusPill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Demo Mode</span>`;
+        composerHint.textContent = 'API Key မထည့်ရသေးပါက Demo Mode ဖြင့် စမ်းသုံးနိုင်ပါသည်။';
+      }
+
+      const connectedCount = BUILTIN_PROVIDERS.filter(p => state.apiKeys[p.id] && state.apiKeys[p.id].trim()).length + state.customProviders.length;
+      connectedCountBadge.textContent = connectedCount;
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = state.chats.map(chat => {
+        const active = chat.id === state.activeChatId;
+        return `
+          <div class="group flex items-center gap-1 rounded-xl px-2.5 py-2 cursor-pointer transition ${active ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200'}" data-chat-id="${escapeHtml(chat.id)}">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0 opacity-70"></i>
+            <span class="text-xs truncate flex-1">${escapeHtml(chat.title)}</span>
+            <button class="delete-chat-btn opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-zinc-700 hover:text-rose-400 transition" data-delete-id="${escapeHtml(chat.id)}" title="ဖျက်မည်">
+              <i data-lucide="trash-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderChat() {
+      const chat = getActiveChat();
+      if (!chat || !chat.messages.length) {
+        chatContainer.innerHTML = `
+          <div class="max-w-2xl mx-auto h-full flex flex-col items-center justify-center text-center py-8 px-2">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-500 flex items-center justify-center shadow-xl shadow-indigo-500/20 mb-4">
+              <i data-lucide="bot" class="w-7 h-7 text-white"></i>
+            </div>
+            <h2 class="text-xl md:text-2xl font-bold text-white mb-2">AI အားလုံးကို တစ်နေရာတည်းမှာ သုံးပါ</h2>
+            <p class="text-xs md:text-sm text-zinc-400 max-w-md mb-6 leading-relaxed">
+              Gemini, Claude, ChatGPT, DeepSeek, Llama, Qwen, Grok နဲ့ OpenRouter (Model 100+) အပြင် Custom AI endpoint များကို တိုက်ရိုက် ချိတ်ဆက်အသုံးပြုနိုင်ပါတယ်။
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl">
+              ${QUICK_PROMPTS.map(q => `
+                <button class="quick-prompt-btn text-left p-3 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-indigo-500/60 hover:bg-zinc-800/80 transition flex items-start gap-2.5" data-prompt="${escapeHtml(q.text)}">
+                  <i data-lucide="${q.icon}" class="w-4 h-4 text-indigo-400 shrink-0 mt-0.5"></i>
+                  <span class="text-xs text-zinc-200 leading-relaxed">${escapeHtml(q.text)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const html = chat.messages.map((msg, idx) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="max-w-4xl mx-auto flex justify-end">
+              <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-2.5 max-w-[85%] md:max-w-[75%] text-sm leading-relaxed shadow">
+                ${escapeHtml(msg.content).replace(/\n/g, '<br>')}
+              </div>
+            </div>
+          `;
+        }
+        if (msg.role === 'compare') {
+          return `
+            <div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-3">
+              ${msg.responses.map((r, rIdx) => renderAssistantCard(r, `${idx}_${rIdx}`)).join('')}
+            </div>
+          `;
+        }
+        return `<div class="max-w-4xl mx-auto">${renderAssistantCard(msg, String(idx))}</div>`;
+      }).join('');
+
+      chatContainer.innerHTML = html;
+      lucide.createIcons();
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function renderAssistantCard(msg, keyId) {
+      const m = getModelById(msg.modelId);
+      const isLoading = msg.status === 'loading';
+      const isError = msg.status === 'error';
+      const modeTag = msg.isDemo ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20">Demo</span>' : '';
+      return `
+        <div class="bg-zinc-900 border ${isError ? 'border-rose-500/40' : 'border-zinc-800'} rounded-2xl p-4 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full border ${m.color}">${escapeHtml(m.badge)}</span>
+              <span class="text-xs font-medium text-zinc-300 truncate">${escapeHtml(m.label)}</span>
+              ${modeTag}
+            </div>
+            ${!isLoading ? `
+              <button class="copy-msg-btn p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition" data-copy-text="${escapeHtml(msg.content)}" title="ကူးယူရန်">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            ` : ''}
+          </div>
+          <div class="msg-content text-sm ${isError ? 'text-rose-300' : 'text-zinc-200'}">
+            ${isLoading ? `<div class="flex items-center gap-2 text-zinc-400 text-xs py-1"><span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span><span>စဉ်းစားနေပါသည်...</span></div>` : formatMarkdown(msg.content)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsModal() {
+      apiKeysForm.innerHTML = BUILTIN_PROVIDERS.map(p => `
+        <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-zinc-200">${escapeHtml(p.name)}</label>
+            <span class="text-[10px] ${state.apiKeys[p.id] ? 'text-emerald-400' : 'text-zinc-500'}">${state.apiKeys[p.id] ? 'ချိတ်ဆက်ပြီး' : 'မထည့်ရသေးပါ'}</span>
+          </div>
+          <input type="password" data-provider-key="${escapeHtml(p.id)}" value="${escapeHtml(state.apiKeys[p.id] || '')}" placeholder="${escapeHtml(p.placeholder)}" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
+          <p class="text-[11px] text-zinc-500">${escapeHtml(p.hint)}</p>
+        </div>
+      `).join('');
+
+      if (!state.customProviders.length) {
+        customProvidersList.innerHTML = `<p class="text-xs text-zinc-500 italic">Custom AI မထည့်ရသေးပါ။</p>`;
+      } else {
+        customProvidersList.innerHTML = state.customProviders.map(cp => `
+          <div class="flex items-center justify-between gap-2 bg-zinc-950/70 border border-zinc-800 rounded-xl px-3 py-2">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-zinc-200 truncate">${escapeHtml(cp.name)}</p>
+              <p class="text-[11px] text-zinc-500 truncate">${escapeHtml(cp.modelId)} · ${escapeHtml(cp.baseUrl)}</p>
+            </div>
+            <button class="remove-custom-btn p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 transition" data-custom-id="${escapeHtml(cp.id)}" title="ဖျက်မည်">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderModelSelects();
+      renderHistory();
+      renderChat();
+    }
+
+    // ---------- API Callers ----------
+    async function callModel(model, userText, historyMsgs) {
+      const systemPrompt = (state.systemPrompt || '').trim();
+      const apiKey = model.provider === 'custom'
+        ? (model.meta?.apiKey || '').trim()
+        : (state.apiKeys[model.provider] || '').trim();
+
+      // Demo fallback if no API key configured
+      if (!apiKey) {
+        await new Promise(r => setTimeout(r, 650 + Math.random() * 550));
+        return {
+          isDemo: true,
+          content: `**${model.label}** (Demo Mode ဖြင့် ပြန်ကြားချက်)\n\nသင့်မေးခွန်း: "${userText}"\n\nဤ AI နှင့် တိုက်ရိုက်ချိတ်ဆက်ပြီး အဖြေအစစ်များရယူလိုပါက ဘယ်ဘက်အောက်ခြေ သို့မဟုတ် ညာဘက်အပေါ်ရှိ **Settings (⚙️)** ကိုနှိပ်၍ **${model.badge}** API Key (သို့မဟုတ် OpenRouter Key) ထည့်သွင်းပေးပါ။`
+        };
+      }
+
+      // Build concise history for context
+      const openAiMessages = [];
+      if (systemPrompt) openAiMessages.push({ role: 'system', content: systemPrompt });
+      historyMsgs.slice(-6).forEach(m => {
+        if (m.role === 'user') openAiMessages.push({ role: 'user', content: m.content });
+        else if (m.role === 'assistant' && m.content) openAiMessages.push({ role: 'assistant', content: m.content });
+      });
+      openAiMessages.push({ role: 'user', content: userText });
+
+      if (model.provider === 'gemini') {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.id)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          contents: [{ role: 'user', parts: [{ text: userText }] }]
+        };
+        if (systemPrompt) {
+          body.systemInstruction = { parts: [{ text: systemPrompt }] };
+        }
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Gemini HTTP ${res.status}`);
+        const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'အဖြေမရရှိပါ။';
+        return { isDemo: false, content: text };
+      }
+
+      if (model.provider === 'anthropic') {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify({
+            model: model.id,
+            max_tokens: 1024,
+            ...(systemPrompt ? { system: systemPrompt } : {}),
+            messages: [{ role: 'user', content: userText }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error?.message || `Claude HTTP ${res.status}`);
+        const text = data?.content?.map(c => c.text || '').join('') || 'အဖြေမရရှိပါ။';
+        return { isDemo: false, content: text };
+      }
+
+      // OpenAI-compatible endpoints (OpenAI, OpenRouter, Groq, DeepSeek, Custom)
+      let endpoint = 'https://api.openai.com/v1/chat/completions';
+      let modelName = model.id;
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      };
+
+      if (model.provider === 'openrouter') {
+        endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+      } else if (model.provider === 'groq') {
+        endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+      } else if (model.provider === 'deepseek') {
+        endpoint = 'https://api.deepseek.com/chat/completions';
+      } else if (model.provider === 'custom') {
+        endpoint = model.meta.baseUrl;
+        modelName = model.meta.modelId;
+      }
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model: modelName,
+          messages: openAiMessages
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `${model.badge} HTTP ${res.status}`);
+      const text = data?.choices?.[0]?.message?.content || 'အဖြေမရရှိပါ။';
+      return { isDemo: false, content: text };
+    }
+
+    // ---------- Send Message ----------
+    async function handleSend() {
+      const text = promptInput.value.trim();
+      if (!text || isSending) return;
+
+      const chat = getActiveChat();
+      if (!chat) return;
+
+      isSending = true;
+      sendBtn.disabled = true;
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+
+      if (chat.messages.length === 0) {
+        chat.title = text.slice(0, 28) + (text.length > 28 ? '…' : '');
+      }
+      const priorMsgs = [...chat.messages];
+      chat.messages.push({ role: 'user', content: text });
+
+      if (state.mode === 'compare') {
+        const m1 = getModelById(state.primaryModel);
+        const m2 = getModelById(state.secondaryModel);
+        const compareMsg = {
+          role: 'compare',
+          responses: [
+            { modelId: m1.id, status: 'loading', content: '', isDemo: false },
+            { modelId: m2.id, status: 'loading', content: '', isDemo: false }
+          ]
+        };
+        chat.messages.push(compareMsg);
+        renderHistory();
+        renderChat();
+
+        const runOne = async (idx, model) => {
+          try {
+            const res = await callModel(model, text, priorMsgs);
+            compareMsg.responses[idx] = { modelId: model.id, status: 'done', content: res.content, isDemo: res.isDemo };
+          } catch (err) {
+            compareMsg.responses[idx] = { modelId: model.id, status: 'error', content: `ချိတ်ဆက်မှု မအောင်မြင်ပါ: ${err.message}`, isDemo: false };
+          }
+          renderChat();
+        };
+
+        await Promise.all([runOne(0, m1), runOne(1, m2)]);
+      } else {
+        const m1 = getModelById(state.primaryModel);
+        const replyMsg = { role: 'assistant', modelId: m1.id, status: 'loading', content: '', isDemo: false };
+        chat.messages.push(replyMsg);
+        renderHistory();
+        renderChat();
+
+        try {
+          const res = await callModel(m1, text, priorMsgs);
+          replyMsg.status = 'done';
+          replyMsg.content = res.content;
+          replyMsg.isDemo = res.isDemo;
+        } catch (err) {
+          replyMsg.status = 'error';
+          replyMsg.content = `ချိတ်ဆက်မှု မအောင်မြင်ပါ: ${err.message}`;
+        }
+        renderChat();
+      }
+
+      saveState();
+      isSending = false;
+      sendBtn.disabled = false;
+      promptInput.focus();
+    }
+
+    // ---------- Sidebar & Modal Controls ----------
+    function openSidebar() {
+      sidebar.classList.remove('-translate-x-full');
+      sidebarBackdrop.classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      sidebar.classList.add('-translate-x-full');
+      sidebarBackdrop.classList.add('hidden');
+    }
+
+    function openSettings(tabName = 'keys') {
+      renderSettingsModal();
+      switchSettingsTab(tabName);
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    }
+
+    function closeSettings() {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    }
+
+    function switchSettingsTab(tabName) {
+      document.querySelectorAll('.settings-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'settings-tab py-3 border-b-2 border-indigo-500 text-indigo-400 whitespace-nowrap'
+          : 'settings-tab py-3 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 whitespace-nowrap';
+      });
+      ['keys', 'custom', 'apk'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+    }
+
+    // ---------- Event Listeners ----------
+    document.getElementById('openSidebarBtn').addEventListener('click', openSidebar);
+    document.getElementById('closeSidebarBtn').addEventListener('click', closeSidebar);
+    sidebarBackdrop.addEventListener('click', closeSidebar);
+
+    document.getElementById('newChatBtn').addEventListener('click', () => createNewChat(true));
+
+    document.getElementById('modeSingleBtn').addEventListener('click', () => {
+      state.mode = 'single';
+      saveState();
+      renderModelSelects();
+    });
+    document.getElementById('modeCompareBtn').addEventListener('click', () => {
+      state.mode = 'compare';
+      saveState();
+      renderModelSelects();
+    });
+
+    primaryModelSelect.addEventListener('change', (e) => {
+      state.primaryModel = e.target.value;
+      saveState();
+      updateStatusIndicators();
+    });
+    secondaryModelSelect.addEventListener('change', (e) => {
+      state.secondaryModel = e.target.value;
+      saveState();
+      updateStatusIndicators();
+    });
+
+    document.getElementById('openSettingsBtn').addEventListener('click', () => openSettings('keys'));
+    document.getElementById('headerSettingsBtn').addEventListener('click', () => openSettings('keys'));
+    document.getElementById('openApkGuideBtn').addEventListener('click', () => openSettings('apk'));
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) closeSettings();
+    });
+
+    document.querySelectorAll('.settings-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchSettingsTab(btn.dataset.tab));
+    });
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      document.querySelectorAll('[data-provider-key]').forEach(input => {
+        state.apiKeys[input.dataset.providerKey] = input.value.trim();
+      });
+      saveState();
+      renderModelSelects();
+      closeSettings();
+      showToast('Settings သိမ်းဆည်းပြီးပါပြီ');
+    });
+
+    document.getElementById('customProviderForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('customName').value.trim();
+      const modelId = document.getElementById('customModelId').value.trim();
+      const baseUrl = document.getElementById('customBaseUrl').value.trim();
+      const apiKey = document.getElementById('customApiKey').value.trim();
+      if (!name || !modelId || !baseUrl) return;
+      if (!baseUrl.startsWith('https://')) {
+        showToast('HTTPS URL သာ အသုံးပြုနိုင်ပါသည်');
+        return;
+      }
+      state.customProviders.push({
+        id: 'cp_' + Date.now(),
+        name, modelId, baseUrl, apiKey
+      });
+      saveState();
+      e.target.reset();
+      renderSettingsModal();
+      renderModelSelects();
+      showToast(`${name} ထပ်ထည့်ပြီးပါပြီ`);
+    });
+
+    customProvidersList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.remove-custom-btn');
+      if (!btn) return;
+      const cid = btn.dataset.customId;
+      state.customProviders = state.customProviders.filter(cp => cp.id !== cid);
+      saveState();
+      renderSettingsModal();
+      renderModelSelects();
+      showToast('ဖျက်လိုက်ပါပြီ');
+    });
+
+    historyList.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('.delete-chat-btn');
+      if (delBtn) {
+        e.stopPropagation();
+        const id = delBtn.dataset.deleteId;
+        state.chats = state.chats.filter(c => c.id !== id);
+        if (!state.chats.length) createNewChat(false);
+        else if (state.activeChatId === id) state.activeChatId = state.chats[0].id;
+        saveState();
+        renderAll();
+        return;
+      }
+      const row = e.target.closest('[data-chat-id]');
+      if (row) {
+        state.activeChatId = row.dataset.chatId;
+        saveState();
+        renderAll();
+        closeSidebar();
+      }
+    });
+
+    chatContainer.addEventListener('click', (e) => {
+      const quickBtn = e.target.closest('.quick-prompt-btn');
+      if (quickBtn) {
+        promptInput.value = quickBtn.dataset.prompt;
+        promptInput.focus();
+        return;
+      }
+      const copyBtn = e.target.closest('.copy-msg-btn');
+      if (copyBtn) {
+        copyText(copyBtn.dataset.copyText || '');
+      }
+    });
+
+    document.getElementById('toggleSystemPromptBtn').addEventListener('click', () => {
+      systemPromptBar.classList.toggle('hidden');
+      if (!systemPromptBar.classList.contains('hidden')) systemPromptInput.focus();
+    });
+
+    systemPromptInput.addEventListener('input', (e) => {
+      state.systemPrompt = e.target.value;
+      saveState();
+    });
+
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      const chat = getActiveChat();
+      if (!chat) return;
+      chat.messages = [];
+      chat.title = 'စကားပြောခန်းအသစ်';
+      saveState();
+      renderHistory();
+      renderChat();
+    });
+
+    sendBtn.addEventListener('click', handleSend);
+
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 144) + 'px';
+    });
+
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    });
+
+    // ---------- Init ----------
+    loadState();
+    systemPromptInput.value = state.systemPrompt || '';
+    renderAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Binary Tree AI</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 14px 16px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 16px; font-weight: 700; }
+    header span { font-size: 11px; color: #94a3b8; display: block; margin-top: 2px; }
+    .btn-icon {
+      background: #334155;
+      color: #e2e8f0;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #settings {
+      display: none;
+      background: #1e293b;
+      padding: 12px 16px;
+      border-bottom: 1px solid #334155;
+      gap: 8px;
+      flex-direction: column;
+    }
+    #settings.open { display: flex; }
+    #settings label { font-size: 11px; color: #94a3b8; }
+    #settings input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .user {
+      align-self: flex-end;
+      background: #4f46e5;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bot {
+      align-self: flex-start;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-bottom-left-radius: 4px;
+    }
+    .tree-log {
+      font-size: 12px;
+      color: #38bdf8;
+      background: #0c1a2e;
+      border: 1px solid #1e3a5f;
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 6px;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+    }
+    #input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+    }
+    #sendBtn {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 18px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    #sendBtn:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Binary Tree AI</h1>
+      <span id="modelLabel">Ollama Local • qwen2.5:0.5b</span>
+    </div>
+    <button type="button" class="btn-icon" id="toggleSettings">ဆက်တင်</button>
+  </header>
+
+  <div id="settings">
+    <div>
+      <label>Ollama Server URL (Termux)</label>
+      <input id="ollamaUrl" type="text" value="http://127.0.0.1:11434" />
+    </div>
+    <div>
+      <label>Model အမည်</label>
+      <input id="ollamaModel" type="text" value="qwen2.5:0.5b" />
+    </div>
+    <button type="button" class="btn-icon" id="saveSettings" style="background:#4f46e5;color:#fff;margin-top:4px;">သိမ်းဆည်းမည်</button>
+  </div>
+
+  <div id="chat">
+    <div class="msg bot">မင်္ဂလာပါ! Termux မှာ <code>ollama serve</code> ဖွင့်ထားပြီး မေးခွန်းတစ်ခုခု မေးကြည့်လိုက်ပါ။
+
+AI Brain → source (1) → source (2) A &amp; B အဆင့်ဆင့် စဉ်းစားပြီး ပြန်ဖြေပေးပါမယ်။</div>
+  </div>
+
+  <form id="form">
+    <input id="input" type="text" placeholder="မေးခွန်း ရိုက်ထည့်ပါ..." autocomplete="off" />
+    <button id="sendBtn" type="submit">ပို့မည်</button>
+  </form>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('form');
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const settingsBox = document.getElementById('settings');
+    const urlInput = document.getElementById('ollamaUrl');
+    const modelInput = document.getElementById('ollamaModel');
+    const modelLabel = document.getElementById('modelLabel');
+
+    let serverUrl = localStorage.getItem('ollama_url') || 'http://127.0.0.1:11434';
+    let modelName = localStorage.getItem('ollama_model') || 'qwen2.5:0.5b';
+    urlInput.value = serverUrl;
+    modelInput.value = modelName;
+    modelLabel.textContent = `Ollama Local • ${modelName}`;
+
+    document.getElementById('toggleSettings').onclick = () => settingsBox.classList.toggle('open');
+    document.getElementById('saveSettings').onclick = () => {
+      serverUrl = urlInput.value.trim().replace(/\/+$/, '') || 'http://127.0.0.1:11434';
+      modelName = modelInput.value.trim() || 'qwen2.5:0.5b';
+      localStorage.setItem('ollama_url', serverUrl);
+      localStorage.setItem('ollama_model', modelName);
+      modelLabel.textContent = `Ollama Local • ${modelName}`;
+      settingsBox.classList.remove('open');
+    };
+
+    function addMsg(text, cls) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    async function askOllama(systemRole, userPrompt) {
+      const res = await fetch(serverUrl + '/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: modelName,
+          stream: false,
+          messages: [
+            { role: 'system', content: systemRole },
+            { role: 'user', content: userPrompt }
+          ]
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      return (data.message && data.message.content) ? data.message.content.trim() : 'အဖြေမရရှိပါ။';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      sendBtn.disabled = true;
+      addMsg(q, 'user');
+
+      const bubble = document.createElement('div');
+      bubble.className = 'msg bot';
+      const log = document.createElement('div');
+      log.className = 'tree-log';
+      const ans = document.createElement('div');
+      bubble.appendChild(log);
+      bubble.appendChild(ans);
+      chat.appendChild(bubble);
+      chat.scrollTop = chat.scrollHeight;
+
+      try {
+        log.textContent = '[AI Brain] -> source (1): လက်ခံရရှိပါပြီ\n  ├── [source (2) - A] အချက်အလက် စဉ်းစားနေသည်...';
+        const branchA = await askOllama('You are Branch A (Fact Analyst). Reply briefly in clear Burmese or English.', q);
+
+        log.textContent += '\n  └── [source (2) - B] လက်တွေ့အဆင့်များ စဉ်းစားနေသည်...';
+        const branchB = await askOllama('You are Branch B (Action Planner). List 2 short next steps.', q);
+
+        log.textContent += '\n  [AI Brain] အဖြေ ၂ ခုလုံးကို စုစည်းနေသည်...';
+        const finalAns = await askOllama('Combine Branch A and B into one short clear answer.', `Q: ${q}\nA: ${branchA}\nB: ${branchB}`);
+
+        log.textContent += '\n  ✓ ပြီးစီးပါပြီ';
+        ans.textContent = finalAns;
+      } catch (err) {
+        log.textContent = '⚠ ချိတ်ဆက်မရပါ';
+        ans.textContent = 'Termux ထဲမှာ Ollama server ဖွင့်ထားကြောင်း စစ်ဆေးပါ:\n\nOLLAMA_ORIGINS="*" ollama serve &';
+      } finally {
+        sendBtn.disabled = false;
+        chat.scrollTop = chat.scrollHeight;
+      }
+    });
+  </script>
+</body>
+</html>
