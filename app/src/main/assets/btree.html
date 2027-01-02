@@ -227,6 +227,13 @@ AI Brain → source (1) → source (2) A &amp; B အဆင့်ဆင့် စ
       chat.scrollTop = chat.scrollHeight;
 
       try {
+    if (localStorage.getItem('bt_fast') !== '0') {
+      log.textContent = '⚡ Fast Mode...';
+      const finalAns = await askOllama('Reply briefly and clearly in the same language as the user (Burmese or English).', q);
+      log.textContent = '⚡ Fast Mode ✓';
+      ans.textContent = finalAns;
+    } else {
+
         log.textContent = '[AI Brain] -> source (1): လက်ခံရရှိပါပြီ\n  ├── [source (2) - A] အချက်အလက် စဉ်းစားနေသည်...';
         const branchA = await askOllama('You are Branch A (Fact Analyst). Reply briefly in clear Burmese or English.', q);
 
@@ -238,7 +245,8 @@ AI Brain → source (1) → source (2) A &amp; B အဆင့်ဆင့် စ
 
         log.textContent += '\n  ✓ ပြီးစီးပါပြီ';
         ans.textContent = finalAns;
-      } catch (err) {
+          }
+  } catch (err) {
         log.textContent = '⚠ ချိတ်ဆက်မရပါ';
         ans.textContent = 'Termux ထဲမှာ Ollama server ဖွင့်ထားကြောင်း စစ်ဆေးပါ:\n\nOLLAMA_ORIGINS="*" ollama serve &';
       } finally {
@@ -247,5 +255,17 @@ AI Brain → source (1) → source (2) A &amp; B အဆင့်ဆင့် စ
       }
     });
   </script>
-</body>
+<script>
+(function(){
+  if (document.getElementById("btModeBtn")) return;
+  const b = document.createElement("button");
+  b.id = "btModeBtn";
+  b.type = "button";
+  b.style.cssText = "position:fixed;top:12px;right:98px;z-index:999;padding:6px 10px;border-radius:14px;border:1px solid #445;background:#1e2336;color:#fff;font-size:12px;";
+  const r = () => { b.textContent = localStorage.getItem("bt_fast") !== "0" ? "⚡ Fast" : "🌳 Tree"; };
+  b.onclick = () => { localStorage.setItem("bt_fast", localStorage.getItem("bt_fast") !== "0" ? "0" : "1"); r(); };
+  r();
+  document.body.appendChild(b);
+})();
+</script></body>
 </html>
