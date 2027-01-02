@@ -190,22 +190,46 @@ AI Brain → source (1) → source (2) A &amp; B အဆင့်ဆင့် စ
       return div;
     }
 
-    async function askOllama(systemRole, userPrompt) {
-      const res = await fetch(serverUrl + '/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+    async function askOllama(systemRole, userPrompt, onChunk) {
+      const len = (userPrompt || "").length;
+      const maxTok = len <= 40 ? 96 : (len <= 140 ? 180 : 384);
+      const res = await fetch(serverUrl + "/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model: modelName,
-          stream: false,
+          stream: Boolean(onChunk),
+          options: { num_predict: maxTok, num_ctx: 1024 },
           messages: [
-            { role: 'system', content: systemRole },
-            { role: 'user', content: userPrompt }
+            { role: "system", content: systemRole },
+            { role: "user", content: userPrompt }
           ]
         })
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      return (data.message && data.message.content) ? data.message.content.trim() : 'အဖြေမရရှိပါ။';
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      if (!onChunk || !res.body) {
+        const data = await res.json();
+        return (data.message && data.message.content) ? data.message.content.trim() : "အဖြေမရရှိပါ။";
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "", full = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() || "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          try {
+            const j = JSON.parse(line);
+            const tok = (j.message && j.message.content) ? j.message.content : "";
+            if (tok) { full += tok; onChunk(full); }
+          } catch (e) {}
+        }
+      }
+      return full.trim() || "အဖြေမရရှိပါ။";
     }
 
     form.addEventListener('submit', async (e) => {
@@ -229,7 +253,7 @@ AI Brain → source (1) → source (2) A &amp; B အဆင့်ဆင့် စ
       try {
     if (localStorage.getItem('bt_fast') !== '0') {
       log.textContent = '⚡ Fast Mode...';
-      const finalAns = await askOllama('Reply briefly and clearly in the same language as the user (Burmese or English).', q);
+      const finalAns = await askOllama('Reply clearly and helpfully in simple English. Match answer length to the question.', q, (txt) => { ans.textContent = txt; chat.scrollTop = chat.scrollHeight; });
       log.textContent = '⚡ Fast Mode ✓';
       ans.textContent = finalAns;
     } else {
@@ -241,7 +265,7 @@ AI Brain → source (1) → source (2) A &amp; B အဆင့်ဆင့် စ
         const branchB = await askOllama('You are Branch B (Action Planner). List 2 short next steps.', q);
 
         log.textContent += '\n  [AI Brain] အဖြေ ၂ ခုလုံးကို စုစည်းနေသည်...';
-        const finalAns = await askOllama('Combine Branch A and B into one short clear answer.', `Q: ${q}\nA: ${branchA}\nB: ${branchB}`);
+        const finalAns = await askOllama('Reply clearly and helpfully in simple English. Match answer length to the question.', q, (txt) => { ans.textContent = txt; chat.scrollTop = chat.scrollHeight; });
 
         log.textContent += '\n  ✓ ပြီးစီးပါပြီ';
         ans.textContent = finalAns;
